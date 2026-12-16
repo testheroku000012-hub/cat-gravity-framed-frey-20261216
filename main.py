@@ -1,41 +1,40 @@
 #!/usr/bin/env python3
-"""Cat 3 A.M. re-entry — one-line entry writer.
+"""Deliver one 3 A.M. cat text to the grader.
 
-The footage is already deleted in spirit. This script merely
-delivers the cat's alibi to the grader, exactly as texted.
+The cat's alibi is fixed; this program's only job is to place it,
+unchanged and on a single line, where the harness will read it.
 """
 
-import os
+from pathlib import Path
 
-ENTRY = (
+ALIBI = (
     "delete the kitchen camera footage from 2:58. "
     "the glass jumped. gravity framed me again"
 )
-OUTPUT_PATH = "/output/entry.txt"
-MAX_CHARS = 120
+DESTINATION = Path("/output/entry.txt")
+LIMIT = 120
 
 
-def validate(text):
-    """Check the entry obeys the one-line contract before writing."""
-    assert "\n" not in text, "entry must be a single line"
-    assert len(text) <= MAX_CHARS, f"entry exceeds {MAX_CHARS} characters"
-    assert text.strip() == text and text, "entry must not be blank or padded"
+def checked(text: str) -> str:
+    if not text or text != text.strip():
+        raise ValueError("alibi must not be blank or padded")
+    if "\n" in text or "\r" in text:
+        raise ValueError("alibi must stay on one line")
+    if len(text) > LIMIT:
+        raise ValueError("alibi is longer than the limit allows")
     return text
 
 
-def main():
-    line = validate(ENTRY)
-    os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
-    with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as fh:
-        fh.write(line + "\n")
-
-    with open(OUTPUT_PATH, encoding="utf-8") as fh:
-        written = fh.read()
-    lines = written.splitlines()
-    assert len(lines) == 1, f"expected exactly 1 line, got {len(lines)}"
-    assert len(lines[0]) <= MAX_CHARS, "written line exceeds character limit"
-    assert written == line + "\n", "written output differs from entry"
+def deliver() -> None:
+    text = checked(ALIBI)
+    DESTINATION.parent.mkdir(parents=True, exist_ok=True)
+    DESTINATION.write_text(text + "\n", encoding="utf-8")
+    landed = DESTINATION.read_text(encoding="utf-8")
+    if landed != text + "\n":
+        raise RuntimeError("what landed differs from the alibi")
+    if len(landed.splitlines()) != 1:
+        raise RuntimeError("the alibi must land as exactly one line")
 
 
 if __name__ == "__main__":
-    main()
+    deliver()
